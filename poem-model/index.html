@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学写诗的小模型</title>
+<meta name="claude:search" content="一个在浏览器里实时训练的迷你语言模型：读 19 首五言唐诗，学习看到一个字猜下一个字，并写出新的五言绝句。页面上有一个卡通小学徒，随着模型学得越来越好，从婴儿长成大学生，旁边是它在各个训练阶段写的诗稿，以及查看任意一个字后面最可能接什么字的工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1b1b1d,#f1efe9);--mute:light-dark(#6b6a66,#a6a39b);--line:light-dark(#e6e3dc,#2d2b28);--card:light-dark(#f6f4ef,#1d1b19);--seal:light-dark(#c8322a,#ff6a5c);--blue:#2f7bdc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Noto Serif SC",serif;margin:0 0 8px}
+h2{font:700 24px/1.2 "Noto Serif SC",serif;margin:0 0 6px}
+.lead{color:var(--mute);margin:0;max-width:62ch}
+.poem{font-family:"Noto Serif SC",serif;letter-spacing:.08em}
+
+/* 第一屏：左边小人和气泡，右边控制和成绩 */
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;margin-top:24px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.scene{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:20px;padding:20px}
+@media(max-width:480px){.scene{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.bubble{background:var(--bg);border-radius:16px;padding:16px 18px;font-size:17px;min-height:96px;position:relative}
+.bubble .poem{display:block;font-size:22px;line-height:1.7}
+.bubble small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+
+.panel{display:grid;gap:18px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.num b{display:block;font:700 clamp(28px,4vw,40px)/1 "Noto Serif SC",serif;font-variant-numeric:tabular-nums}
+.num span{font-size:13px;color:var(--mute)}
+.num.key b{color:var(--seal)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--seal);border-color:var(--seal);color:#fff;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.speed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.speed button{min-height:36px;padding:0 14px;font-size:14px}
+
+.grow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;font-size:13px;color:var(--mute);text-align:center}
+.grow .seg{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:4px}
+.grow .seg i{display:block;height:100%;background:var(--seal);border-radius:4px;transition:width .4s}
+.grow .now{color:var(--ink);font-weight:600}
+.how{font-size:14px;color:var(--mute);margin:0}
+
+/* 诗稿 */
+.drafts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:18px}
+.draft{background:var(--card);border-radius:14px;padding:14px 16px}
+.draft header{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.draft .poem{font-size:19px;line-height:1.75}
+.draft.latest{outline:2px solid var(--seal)}
+
+/* 查字 */
+.probe{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;margin-top:18px;align-items:start}
+@media(max-width:640px){.probe{grid-template-columns:minmax(0,1fr)}}
+.probe label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.probe input{width:100%;font:700 40px/1 "Noto Serif SC",serif;text-align:center;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:36px;padding:0 12px;font-family:"Noto Serif SC",serif}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:3em minmax(0,1fr) 3.5em;gap:10px;align-items:center}
+.bar .c{font:700 22px/1 "Noto Serif SC",serif;text-align:center}
+.bar .t{height:22px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--seal);border-radius:6px}
+.bar .p{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.note{color:var(--mute);font-size:14px}
+
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.corpus{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 24px;font-size:15px}
+.corpus p{margin:0}
+.corpus small{color:var(--mute)}
+.honest{border-top:1px solid var(--line)}
+.honest ul{margin:8px 0 0;padding-left:1.2em;max-width:70ch}
+
+/* ===== 小人 ===== */
+.av{width:100%;max-width:220px;height:auto;display:block;overflow:visible}
+.av{--shirt:#8cc4f0;--g:1;--hs:1;--tilt:0deg}
+.av .skin{fill:#f3c9a5}.av .hair{fill:#3a2a20}.av .shirt{fill:var(--shirt);transition:fill .6s}
+.av .sleeve{fill:none;stroke:var(--shirt);stroke-linecap:round;transition:stroke .6s}
+.av .ink{fill:#2a2a2a}.av .line{fill:none;stroke:#2a2a2a;stroke-width:3;stroke-linecap:round}
+.av .white{fill:#fff}.av .cover{fill:#c8322a}.av .pl{stroke:#c9c6bd;stroke-width:2;stroke-linecap:round}
+.av .blush{fill:#ee7fac;opacity:.45}.av .shadow{fill:var(--ink);opacity:.08}
+.av .zzz text{fill:var(--mute);font:700 18px sans-serif}
+.av .v,.av .acc{display:none}
+.av[data-mood=idle] :is(.eo,.ms,.ar){display:inline}
+.av[data-mood=reading] :is(.eo,.mf,.book,.hands){display:inline}
+.av[data-mood=noting] :is(.eo,.ms,.note,.hands){display:inline}
+.av[data-mood=sleeping] :is(.ec,.mf,.zzz,.book,.hands){display:inline}
+.av[data-mood=done] :is(.eh,.mb,.au){display:inline}
+.av[data-st="0"] .hb,.av:not([data-st="0"]) .hf,.av[data-st="2"] .straps,.av:is([data-st="3"],[data-st="4"]) .glasses,.av[data-st="4"] .cap{display:inline}
+.av[data-st="1"] .book .words,.av:not([data-st="1"]) .book .pics{display:none}
+.av[data-st="0"][data-mood] :is(.book,.hands,.note){display:none}
+.av[data-st="0"]:is([data-mood=reading],[data-mood=sleeping],[data-mood=noting]) :is(.bottle,.hb2){display:inline}
+.av[data-st="0"]{--g:.62;--hs:1.18;--shirt:#8cc4f0}
+.av[data-st="1"]{--g:.74;--hs:1.08;--shirt:#00b894}
+.av[data-st="2"]{--g:.86;--shirt:#2f7bdc}
+.av[data-st="3"]{--g:.95;--shirt:#6a4ce2}
+.av[data-st="4"]{--g:1;--shirt:#2a2f45}
+.av .gw{transform-box:view-box;transform-origin:110px 232px;transform:scale(var(--g));transition:transform .8s cubic-bezier(.3,1.6,.5,1)}
+.av .head{transform-box:view-box;transform-origin:110px 140px;transform:rotate(var(--tilt)) scale(var(--hs));transition:transform .6s}
+.av .eo{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.av[data-mood=reading] .pupils{animation:scan 1.6s ease-in-out infinite}
+@keyframes scan{0%,100%{transform:translate(-3px,3px)}50%{transform:translate(3px,3px)}}
+.av[data-mood=noting] .pupils{transform:translate(0,4px)}
+.av .pencil{transform-box:fill-box;transform-origin:bottom left;animation:write .35s ease-in-out infinite alternate}
+@keyframes write{from{transform:rotate(-6deg) translateX(-3px)}to{transform:rotate(6deg) translateX(3px)}}
+.av .zzz text{animation:fz 2.4s ease-in-out infinite;opacity:0}
+.av .zzz text:nth-child(2){animation-delay:.8s}.av .zzz text:nth-child(3){animation-delay:1.6s}
+@keyframes fz{0%{opacity:0;transform:translate(0,8px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.av[data-mood=done] .whole,.av.grew .whole{animation:hop .5s ease-out 3}
+@keyframes hop{50%{transform:translateY(-10px)}}
+.av .sparkle{display:none}.av.grew .sparkle{display:inline}
+.av .sparkle text{fill:#f2a600;font:700 22px sans-serif}
+@media(prefers-reduced-motion:reduce){.av,.av *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <p style="margin:0 0 18px;font-size:15px"><a href="../" style="color:var(--mute)">← 超级人工智能</a></p>
+    <h1>学写诗的小模型</h1>
+    <p class="lead">它读 19 首五言唐诗，反复练习一件事：看到一个字，猜下一个字。一开始什么都不会，写出来是乱码；猜得越准，小学徒就长得越大。</p>
+
+    <div class="stage">
+      <div class="scene">
+        <svg class="av" id="av" data-mood="idle" data-st="0" viewBox="0 0 220 240" role="img" aria-label="正在学习的小学徒">
+          <ellipse class="shadow" cx="110" cy="230" rx="62" ry="8"/>
+          <g class="gw"><g class="whole">
+            <g class="v au">
+              <path class="sleeve" stroke-width="16" d="M72 178 L44 122"/><path class="sleeve" stroke-width="16" d="M148 178 L176 122"/>
+              <circle class="skin" cx="43" cy="117" r="10"/><circle class="skin" cx="177" cy="117" r="10"/>
+            </g>
+            <path class="shirt" d="M58 232 Q58 166 110 160 Q162 166 162 232 Z"/>
+            <g class="acc straps"><path d="M78 172 L84 232" stroke="#c0392b" stroke-width="8" stroke-linecap="round"/><path d="M142 172 L136 232" stroke="#c0392b" stroke-width="8" stroke-linecap="round"/></g>
+            <g class="acc cap"><path d="M92 162 L110 190 L128 162" fill="none" stroke="#f2a600" stroke-width="5" stroke-linejoin="round"/></g>
+            <g class="v ar">
+              <path class="sleeve" stroke-width="15" d="M66 184 L60 218"/><path class="sleeve" stroke-width="15" d="M154 184 L160 218"/>
+              <circle class="skin" cx="60" cy="222" r="9"/><circle class="skin" cx="160" cy="222" r="9"/>
+            </g>
+            <g class="head">
+              <rect class="skin" x="100" y="136" width="20" height="28" rx="6"/>
+              <circle class="skin" cx="63" cy="98" r="10"/><circle class="skin" cx="157" cy="98" r="10"/>
+              <circle class="skin" cx="110" cy="96" r="48"/>
+              <path class="hair acc hf" d="M61 96 Q56 44 110 42 Q164 44 159 96 Q152 70 130 64 Q112 80 88 66 Q68 74 61 96 Z"/>
+              <path class="acc hb" d="M104 52 Q100 36 114 38 Q124 42 116 50" fill="none" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/>
+              <path class="line" d="M84 80 L100 77"/><path class="line" d="M120 77 L136 80"/>
+              <g class="v eo">
+                <circle class="white" cx="94" cy="98" r="9" stroke="#2a2a2a" stroke-width="1.5"/><circle class="white" cx="126" cy="98" r="9" stroke="#2a2a2a" stroke-width="1.5"/>
+                <g class="pupils"><circle class="ink" cx="94" cy="99" r="4.5"/><circle class="ink" cx="126" cy="99" r="4.5"/></g>
+              </g>
+              <g class="v ec"><path class="line" d="M85 100 Q94 105 103 100"/><path class="line" d="M117 100 Q126 105 135 100"/></g>
+              <g class="v eh"><path class="line" d="M85 102 Q94 92 103 102"/><path class="line" d="M117 102 Q126 92 135 102"/></g>
+              <g class="acc glasses" fill="none" stroke="#2a2a2a" stroke-width="2.5"><circle cx="94" cy="98" r="14"/><circle cx="126" cy="98" r="14"/><path d="M108 97 Q110 94 112 97"/></g>
+              <circle class="blush" cx="80" cy="114" r="7"/><circle class="blush" cx="140" cy="114" r="7"/>
+              <path class="v ms line" d="M100 119 Q110 127 120 119"/>
+              <path class="v mf line" d="M103 122 L117 122"/>
+              <path class="v mb ink" d="M96 116 Q110 136 124 116 Z"/>
+              <g class="acc cap">
+                <rect x="80" y="44" width="60" height="14" rx="3" fill="#2a2f45"/><path d="M54 44 L110 24 L166 44 L110 62 Z" fill="#2a2f45"/>
+                <path d="M110 43 L158 50 L158 70" fill="none" stroke="#f2a600" stroke-width="2.5"/><rect x="154" y="68" width="8" height="12" rx="2" fill="#f2a600"/>
+              </g>
+            </g>
+            <g class="v book">
+              <rect class="cover" x="68" y="166" width="84" height="52" rx="5"/>
+              <rect class="white" x="73" y="170" width="36" height="44" rx="2"/><rect class="white" x="111" y="170" width="36" height="44" rx="2"/>
+              <path class="words pl" d="M78 180 H104 M78 188 H104 M78 196 H100 M116 180 H142 M116 188 H142 M116 196 H136"/>
+              <g class="pics"><circle cx="91" cy="190" r="9" fill="#f2a600"/><path d="M129 180 L140 200 L118 200 Z" fill="#00b894"/></g>
+            </g>
+            <g class="acc bottle">
+              <path d="M106 158 Q110 148 114 158 Z" fill="#f2a600"/><rect x="103" y="157" width="14" height="6" rx="2" fill="#ee7fac"/>
+              <rect x="99" y="162" width="22" height="44" rx="7" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/><rect x="101" y="180" width="18" height="24" rx="5" fill="#fff3d6"/>
+            </g>
+            <g class="acc hb2"><circle class="skin" cx="96" cy="190" r="9"/><circle class="skin" cx="124" cy="190" r="9"/></g>
+            <g class="v note">
+              <rect class="white" x="72" y="176" width="76" height="44" rx="3" stroke="#c9c6bd" stroke-width="1.5"/>
+              <path class="pl" d="M80 188 H140 M80 197 H140 M80 206 H120"/>
+              <g class="pencil"><rect x="118" y="186" width="7" height="30" rx="2" fill="#f2a600" transform="rotate(35 121 201)"/></g>
+            </g>
+            <g class="v hands"><circle class="skin" cx="70" cy="196" r="10"/><circle class="skin" cx="150" cy="196" r="10"/></g>
+            <g class="v zzz"><text x="158" y="62">Z</text><text x="172" y="44">z</text><text x="184" y="28">z</text></g>
+            <g class="sparkle"><text x="30" y="70">✦</text><text x="178" y="96">✦</text><text x="44" y="150">✦</text></g>
+          </g></g>
+        </svg>
+        <div class="bubble" id="bubble" aria-live="polite">咿呀……</div>
+      </div>
+
+      <div class="panel">
+        <div class="nums">
+          <div class="num"><b id="nEp">0</b><span>训练轮数 / 200</span></div>
+          <div class="num key"><b id="nConf">0%</b><span>平均把握</span></div>
+          <div class="num"><b id="nHit">0%</b><span>猜中率</span></div>
+        </div>
+        <div class="grow" id="grow"></div>
+        <div class="btns">
+          <button class="main" id="run">暂停</button>
+          <button id="write">让它写一首</button>
+          <button id="reset">从头再学</button>
+        </div>
+        <div class="speed">速度
+          <button id="sp1" data-s="1">慢</button>
+          <button id="sp2" data-s="2" aria-pressed="true">中</button>
+          <button id="sp3" data-s="3">快</button>
+        </div>
+        <p class="how">平均把握：模型给正确的下一个字的概率，平均是多少。一开始是 1/271（0.4%），也就是瞎猜。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>诗稿：从乱码到像诗</h2>
+    <p class="lead">每到关键轮次，它用同一组随机数写一首诗。诗的变化完全来自学习。</p>
+    <div class="drafts" id="drafts"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>它学到了什么</h2>
+    <p class="lead">输入一个字，看它认为下一个字最可能是什么。它的全部“知识”就是这张表：哪个字后面常跟着哪个字。</p>
+    <div class="probe">
+      <div>
+        <label for="ch">输入一个字</label>
+        <input id="ch" maxlength="1" value="明" autocomplete="off">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div>
+        <div class="bars" id="bars"></div>
+        <p class="note" id="probeNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band honest">
+  <div class="wrap">
+    <h2>它不是超级智能</h2>
+    <ul>
+      <li>它只能看前一个字，所以“春”后面是“来”“种”“涧”还是“芳”，它永远分不清。猜中率学 1 轮就到顶了（约 58%），之后提高的只是把握。</li>
+      <li>材料只有 19 首诗，它写出的“独坐幽篁里”这类句子是原样背下来的，不是创作。</li>
+      <li>原理和大语言模型的预训练相同：猜错多少，就把参数往正确答案调多少。大模型能同时看前面几十万个字，参数多几百万倍，这才有了理解一整段话的能力。</li>
+    </ul>
+    <details>
+      <summary>它读过的 19 首诗</summary>
+      <div class="corpus" id="corpus"></div>
+    </details>
+  </div>
+</section>
+
+<script>
+{
+const POEMS = [
+  ['静夜思','李白','床前明月光，疑是地上霜。举头望明月，低头思故乡。'],
+  ['春晓','孟浩然','春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。'],
+  ['登鹳雀楼','王之涣','白日依山尽，黄河入海流。欲穷千里目，更上一层楼。'],
+  ['相思','王维','红豆生南国，春来发几枝。愿君多采撷，此物最相思。'],
+  ['鹿柴','王维','空山不见人，但闻人语响。返景入深林，复照青苔上。'],
+  ['江雪','柳宗元','千山鸟飞绝，万径人踪灭。孤舟蓑笠翁，独钓寒江雪。'],
+  ['悯农·其二','李绅','锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。'],
+  ['悯农·其一','李绅','春种一粒粟，秋收万颗子。四海无闲田，农夫犹饿死。'],
+  ['寻隐者不遇','贾岛','松下问童子，言师采药去。只在此山中，云深不知处。'],
+  ['竹里馆','王维','独坐幽篁里，弹琴复长啸。深林人不知，明月来相照。'],
+  ['鸟鸣涧','王维','人闲桂花落，夜静春山空。月出惊山鸟，时鸣春涧中。'],
+  ['登乐游原','李商隐','向晚意不适，驱车登古原。夕阳无限好，只是近黄昏。'],
+  ['夜宿山寺','李白','危楼高百尺，手可摘星辰。不敢高声语，恐惊天上人。'],
+  ['八阵图','杜甫','功盖三分国，名成八阵图。江流石不转，遗恨失吞吴。'],
+  ['宿建德江','孟浩然','移舟泊烟渚，日暮客愁新。野旷天低树，江清月近人。'],
+  ['问刘十九','白居易','绿蚁新醅酒，红泥小火炉。晚来天欲雪，能饮一杯无。'],
+  ['独坐敬亭山','李白','众鸟高飞尽，孤云独去闲。相看两不厌，只有敬亭山。'],
+  ['春望','杜甫','国破山河在，城春草木深。感时花溅泪，恨别鸟惊心。烽火连三月，家书抵万金。白头搔更短，浑欲不胜簪。'],
+  ['山居秋暝','王维','空山新雨后，天气晚来秋。明月松间照，清泉石上流。竹喧归浣女，莲动下渔舟。随意春芳歇，王孙自可留。'],
+];
+const MAX = 200, LR = 0.5, TEMP = 0.8;
+const CHECK = new Set([1, 3, 10, 20, 50, 100, 200]);
+const STAGES = [['婴儿', 0], ['幼儿', 8], ['小学生', 22], ['中学生', 38], ['大学生', 50]];
+const SPEEDS = {1: [1, 260], 2: [1, 90], 3: [4, 30]};
+const isP = c => c === '，' || c === '。' || c === '\n';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 可重复的随机数（同一个种子，每次得到同样的序列）
+const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+const text = Array.from('\n' + POEMS.map(p => p[2]).join('\n'));
+const vocab = [], index = new Map();
+for (const c of text) if (!index.has(c)) { index.set(c, vocab.length); vocab.push(c); }
+const V = vocab.length;
+const pairs = [];
+for (let i = 0; i + 1 < text.length; i++) pairs.push([index.get(text[i]), index.get(text[i + 1])]);
+
+let W, epoch, shuf, drafts, running = true, speed = 2, timer = 0, showUntil = 0, showPoem = null, lastSt = -1;
+
+function reset() {
+  W = Array.from({length: V}, () => new Float64Array(V));
+  epoch = 0; shuf = seeded(7); drafts = []; showPoem = null; showUntil = 0; lastSt = -1;
+  addDraft();
+}
+
+// 把一行分数换算成概率（softmax）
+function probs(a, temp) {
+  const row = W[a], p = new Float64Array(V);
+  let mx = -Infinity, sum = 0;
+  for (const v of row) mx = Math.max(mx, v);
+  for (let j = 0; j < V; j++) { p[j] = Math.exp((row[j] - mx) / temp); sum += p[j]; }
+  for (let j = 0; j < V; j++) p[j] /= sum;
+  return p;
+}
+
+// 学一道题：看到 a，正确答案是 b。猜错多少，就改多少。
+function train(a, b) {
+  const p = probs(a, 1), row = W[a];
+  for (let j = 0; j < V; j++) row[j] -= LR * (p[j] - (j === b ? 1 : 0));
+}
+
+function epochOnce() {
+  for (let i = pairs.length - 1; i > 0; i--) { const j = Math.floor(shuf() * (i + 1)); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
+  for (const [a, b] of pairs) train(a, b);
+  epoch++;
+}
+
+function evaluate() {
+  let hit = 0, conf = 0;
+  for (const [a, b] of pairs) {
+    const p = probs(a, 1);
+    let best = 0;
+    for (let j = 1; j < V; j++) if (p[j] > p[best]) best = j;
+    if (best === b) hit++;
+    conf += p[b];
+  }
+  return {hit: hit / pairs.length * 100, conf: conf / pairs.length * 100};
+}
+
+function writePoem(rand) {
+  const lines = [];
+  let prev = index.get('\n');
+  for (let l = 0; l < 4; l++) {
+    let s = '';
+    for (let k = 0; k < 5; k++) {
+      const p = probs(prev, TEMP);
+      let tot = 0;
+      for (let j = 0; j < V; j++) if (!isP(vocab[j])) tot += p[j];
+      let r = rand() * tot, pick = 0;
+      for (let j = 0; j < V; j++) { if (isP(vocab[j])) continue; pick = j; r -= p[j]; if (r <= 0) break; }
+      prev = pick; s += vocab[pick];
+    }
+    const end = l % 2 ? '。' : '，';
+    lines.push(s + end);
+    prev = index.get(end);
+  }
+  return lines;
+}
+
+function addDraft() {
+  const {conf} = evaluate();
+  drafts.push({ep: epoch, conf, lines: writePoem(seeded(42))});
+}
+
+const stageOf = conf => STAGES.reduce((st, s, i) => conf >= s[1] ? i : st, 0);
+const LINES = {
+  reading: ['咿呀……好多字……', '一个字一个字地念……', '在背诗：记下哪个字后面跟着哪个字。', '这些字的搭配，越来越熟了。', '大部分搭配已经掌握了。'],
+  sleeping: ['（睡着了）', '困了，歇一会儿……', '先停一下。', '暂停学习。', '暂停中。'],
+  done: ['咿呀！', '学完啦！', '学完啦！点“让它写一首”看看。', '学完了，可以写诗了。', '学业完成，请出题。'],
+};
+
+function render() {
+  const {hit, conf} = evaluate();
+  const st = stageOf(conf), av = $('av');
+  $('nEp').textContent = epoch;
+  $('nConf').textContent = conf.toFixed(1) + '%';
+  $('nHit').textContent = hit.toFixed(1) + '%';
+
+  if (lastSt >= 0 && st > lastSt) { av.classList.remove('grew'); void av.getBoundingClientRect(); av.classList.add('grew'); setTimeout(() => av.classList.remove('grew'), 1600); }
+  const grewNow = lastSt >= 0 && st > lastSt;
+  lastSt = st;
+  av.dataset.st = st;
+
+  const writing = Date.now() < showUntil && showPoem;
+  const mood = writing ? 'noting' : epoch >= MAX ? 'done' : running ? 'reading' : 'sleeping';
+  av.dataset.mood = mood;
+
+  let html;
+  if (grewNow) html = `我长大了！现在是${STAGES[st][0]}了！`;
+  else if (writing) html = `<span class="poem">${esc(showPoem[0] + showPoem[1])}<br>${esc(showPoem[2] + showPoem[3])}</span><small>${esc(showPoem.label)}</small>`;
+  else html = esc(LINES[mood][st]) + `<small>第 ${epoch} 轮 · ${STAGES[st][0]}</small>`;
+  $('bubble').innerHTML = html;
+
+  $('grow').innerHTML = STAGES.map((s, i) => {
+    const next = STAGES[i + 1];
+    const pct = i < st ? 100 : i > st ? 0 : next ? Math.min(100, (conf - s[1]) / (next[1] - s[1]) * 100) : 100;
+    return `<div class="${i === st ? 'now' : ''}"><div class="seg"><i style="width:${pct}%"></i></div>${s[0]}</div>`;
+  }).join('');
+
+  $('run').textContent = epoch >= MAX ? '学完了' : running ? '暂停' : '继续学习';
+  $('run').disabled = epoch >= MAX;
+}
+
+function renderDrafts() {
+  $('drafts').innerHTML = drafts.map((d, i) => `<article class="draft${i === drafts.length - 1 ? ' latest' : ''}"><header><span>第 ${d.ep} 轮</span><span>把握 ${d.conf.toFixed(1)}%</span></header><div class="poem">${d.lines.map(esc).join('<br>')}</div></article>`).join('');
+}
+
+function renderProbe() {
+  const c = $('ch').value.trim();
+  if (!c) { $('bars').innerHTML = ''; $('probeNote').textContent = ''; return; }
+  if (!index.has(c) || isP(c)) { $('bars').innerHTML = ''; $('probeNote').textContent = `“${c}”这个字它没读到过，所以什么也不知道。`; return; }
+  const p = probs(index.get(c), 1);
+  const top = [...p.keys()].sort((x, y) => p[y] - p[x]).slice(0, 6);
+  $('bars').innerHTML = top.map(j => {
+    const w = vocab[j] === '\n' ? '↵' : vocab[j];
+    return `<div class="bar"><span class="c">${esc(w)}</span><span class="t"><i style="width:${(p[j] * 100).toFixed(1)}%"></i></span><span class="p">${(p[j] * 100).toFixed(0)}%</span></div>`;
+  }).join('');
+  $('probeNote').textContent = epoch === 0 ? '还没开始学，每个字的概率都一样：0.4%。' : `第 ${epoch} 轮时的判断。“↵”表示一首诗在这里结束。`;
+}
+
+function tick() {
+  clearTimeout(timer);
+  if (!running || epoch >= MAX) { render(); return; }
+  const [n, wait] = SPEEDS[speed];
+  for (let k = 0; k < n && epoch < MAX; k++) {
+    epochOnce();
+    if (CHECK.has(epoch)) {
+      addDraft();
+      const d = drafts.at(-1);
+      showPoem = Object.assign([...d.lines], {label: `第 ${epoch} 轮写的诗`});
+      showUntil = Date.now() + 2600;
+      renderDrafts();
+    }
+  }
+  render();
+  renderProbe();
+  timer = setTimeout(tick, Date.now() < showUntil ? 2600 : wait);
+}
+
+$('run').addEventListener('click', () => { running = !running; tick(); });
+$('reset').addEventListener('click', () => { reset(); running = true; renderDrafts(); renderProbe(); tick(); });
+$('write').addEventListener('click', () => {
+  const lines = writePoem(Math.random);
+  showPoem = Object.assign(lines, {label: `第 ${epoch} 轮，随手写的一首`});
+  showUntil = Date.now() + 4000;
+  render();
+});
+for (const b of document.querySelectorAll('.speed button')) b.addEventListener('click', () => {
+  speed = +b.dataset.s;
+  for (const o of document.querySelectorAll('.speed button')) o.setAttribute('aria-pressed', o === b);
+  tick();
+});
+$('ch').addEventListener('input', renderProbe);
+$('chips').innerHTML = [...'明春白山孤月'].map(c => `<button data-c="${c}">${c}</button>`).join('');
+$('chips').addEventListener('click', e => { const c = e.target.dataset.c; if (c) { $('ch').value = c; renderProbe(); } });
+$('corpus').innerHTML = POEMS.map(p => `<p><small>${esc(p[0])} · ${esc(p[1])}</small><br><span class="poem">${esc(p[2])}</span></p>`).join('');
+
+reset();
+renderDrafts();
+renderProbe();
+render();
+timer = setTimeout(tick, 600);
+}
+</script>
+</body>
+</html>

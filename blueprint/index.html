@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>超级智能设计蓝图</title>
+<meta name="description" content="超级智能设计蓝图：七层结构、每一层的现状、五条可能的诞生路径、三种未来推演、实验中出现的风险、安全设计原则和建议的研究顺序。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+.stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px);gap:10px;margin:18px 0 8px}
+@media(max-width:600px){.stack{grid-template-columns:minmax(0,1fr)}}
+.layers{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--card);border-radius:12px;padding:12px 16px}
+.layer b{font:700 17px "Noto Serif SC",serif}
+.layer small{grid-column:2;color:var(--mute);font-size:14px}
+.layer span{grid-row:1;grid-column:3;font-size:13px;color:var(--mute);white-space:nowrap}
+.guard{background:var(--seal);color:#fff;border-radius:12px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:6px;font-size:15px}
+.guard b{font:700 19px "Noto Serif SC",serif;margin-bottom:6px}
+.key{font-size:13px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap}
+ol li,ul li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../">超级人工智能</a>
+  <nav>
+    <a href="../">首页</a>
+    <a href="./" aria-current="page">设计蓝图</a>
+    <a href="../poem-model/">写诗小模型</a>
+    <a href="../experiments/">实验</a>
+    <a href="https://github.com/fenglongtian/super-ai">源码</a>
+    <a href="https://fenglongtian.github.io/">返回博客</a>
+  </nav>
+</div></header>
+
+<article class="band"><div class="wrap narrow">
+  <h1>超级智能设计蓝图</h1>
+  <p class="lead">目前没有任何人或机构知道如何造出超级智能。本文把已知的研究方向整理成一张七层蓝图，标出每层“已经做到”“正在研究”“尚未解决”的部分。</p>
+  <ul class="toc">
+    <li><a href="#goal">目标与前提</a></li><li><a href="#layers">七层蓝图</a></li><li><a href="#status">每层现状</a></li><li><a href="#super">从聪明到超级</a></li><li><a href="#paths">诞生路径</a></li><li><a href="#futures">三种未来</a></li><li><a href="#risks">实验中的风险</a></li><li><a href="#safety">安全原则</a></li><li><a href="#order">研究顺序</a></li><li><a href="#appendix">配套实验</a></li>
+  </ul>
+
+  <h2 id="goal">目标与前提</h2>
+  <p><b>超级智能</b>指在几乎所有需要思考的任务上都超过最优秀人类的系统，包括科学研究、发明，以及改进它自己。其中最关键的是最后一项：一旦它改进自己的速度超过人类改进它的速度，进步就可能突然加速。</p>
+  <p class="note">本文是概念层面的整理，不是工程方案。各层的现状判断基于 2026 年底的公开研究。</p>
+
+  <h2 id="layers">七层蓝图</h2>
+  <div class="stack" role="img" aria-label="七层蓝图：六层由下往上搭建，对齐与控制贯穿全部">
+    <div class="layers">
+      <div class="layer"><i class="dot bad"></i><b>⑥ 自我改进</b><span>未解决</span><small>改进自己学习的方法，而不只是积累数据</small></div>
+      <div class="layer"><i class="dot bad"></i><b>⑤ 持续学习与长期记忆</b><span>未解决</span><small>边用边学，学了新的不忘旧的</small></div>
+      <div class="layer"><i class="dot warn"></i><b>④ 自主学习循环</b><span>研究中</span><small>好奇心驱动，自己出题、自己尝试、自己验证</small></div>
+      <div class="layer"><i class="dot warn"></i><b>③ 世界模型</b><span>研究中</span><small>看、听、动手，理解真实世界的因果</small></div>
+      <div class="layer"><i class="dot good"></i><b>② 知识底座</b><span>成熟</span><small>大规模预训练：通过预测下一个字掌握人类知识</small></div>
+      <div class="layer"><i class="dot warn"></i><b>① 先天结构</b><span>研究中</span><small>用进化或元学习设计出适合学习的大脑</small></div>
+    </div>
+    <div class="guard"><b>⑦ 对齐与控制</b>贯穿每一层，从第一层开始设计<br><br>看得懂 · 关得掉 · 逐级放开 · 隔离测试 · AI 协助监督 · 不比赛速度<br><br>现状：未解决</div>
+  </div>
+  <div class="key"><span><i class="dot good"></i>成熟</span><span><i class="dot warn"></i>研究中</span><span><i class="dot bad"></i>未解决</span></div>
+  <p style="margin-top:14px">下层是上层的基础：先天结构决定学习效率，知识底座提供起点，往上依次是理解世界、自主学习、持续积累和自我改进。对齐与控制不是第八层，而是每一层都必须同时设计的部分。</p>
+
+  <h2 id="status">每一层的现状</h2>
+  <p>第 ② 层已经成熟，①③④ 有进展，⑤⑥⑦ 是真正卡住的地方。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>层</th><th>要解决的问题</th><th>现在的水平</th><th>主要缺口</th></tr></thead>
+    <tbody>
+      <tr><td>① 先天结构</td><td>生下来就具备适合学习的结构和偏好</td><td>研究中：Transformer 等人工设计的结构很成功；神经进化、元学习、“基因组瓶颈”压缩有初步成果</td><td>还没找到婴儿那样用极少数据就能学会的先天装备</td></tr>
+      <tr><td>② 知识底座</td><td>掌握人类积累的知识</td><td>成熟：大语言模型通过“预测下一个字”学会了语法、常识和一定的推理</td><td>需要的数据量是人类儿童的数十万倍</td></tr>
+      <tr><td>③ 世界模型</td><td>理解真实物理世界的因果</td><td>研究中：能处理图像和声音，机器人操作仍很笨拙</td><td>缺少和真实世界的互动</td></tr>
+      <tr><td>④ 自主学习</td><td>自己定目标、找经验、判断对错</td><td>部分成熟：下棋、数学、编程等能自动验证对错的领域很强</td><td>无法自动判断对错的领域进步慢</td></tr>
+      <tr><td>⑤ 持续学习</td><td>边用边学，学了不忘</td><td>基本未解决：模型训练完就固定，靠外部笔记延续</td><td>学新东西会冲掉旧知识（灾难性遗忘）</td></tr>
+      <tr><td>⑥ 自我改进</td><td>改进自己“学习的方法”</td><td>刚起步：AI 能辅助编写 AI 代码，还不能独立改进自己</td><td>方法层的学习和长期自主研究</td></tr>
+      <tr><td>⑦ 对齐与控制</td><td>目标与人类一致，随时可被叫停</td><td>未解决：有训练方法和规则，都不完美</td><td>无法可靠检查比人更聪明的系统</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="super">从很聪明到超级</h2>
+  <p>即使前六层都只达到人类水平，机器的三项优势也会让它超过人类。前两项已经存在，第三项是最大的未知数。</p>
+  <ul>
+    <li><b>速度</b>：同样的推理，机器可能几秒完成，人需要几天。</li>
+    <li><b>复制</b>：培养一位专家需要几十年；一个学会的模型复制一万份只需几分钟，可以同时研究一万个问题。</li>
+    <li><b>自我改进</b>：第 ⑥ 层一旦实现，系统可以研究如何让自己更聪明，更聪明后研究得更好，形成循环。</li>
+  </ul>
+
+  <h2 id="paths">可能的诞生路径</h2>
+  <p>超级智能会不会出现、何时出现、以何种方式出现，目前都没有定论。研究者讨论最多的是以下五条路径，其中“AI 自己改进自己”最受关注，也最令人担心。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>路径</th><th>内容</th><th>现状</th><th>起飞速度</th></tr></thead>
+    <tbody>
+      <tr><td>规模扩展</td><td>模型、数据、算力持续增长，加上更多自我练习式训练</td><td>过去十年持续有效；高质量文字数据和电力成本开始成为瓶颈</td><td>偏慢</td></tr>
+      <tr><td>自我改进</td><td>AI 做 AI 研究，造出更强的 AI，形成加速循环（1965 年古德提出的“智能爆炸”）</td><td>AI 已能辅助编写 AI 代码和调试实验，研究方向仍由人决定</td><td>可能很快</td></tr>
+      <tr><td>新的突破</td><td>出现类似 2017 年 Transformer 的新方法，补上持续学习、少样本学习或世界模型</td><td>无法预测时间</td><td>取决于突破本身</td></tr>
+      <tr><td>AI 社会</td><td>大量 AI 分工合作、互相检查，整体能力超过人类</td><td>多智能体协作处于早期</td><td>偏慢</td></tr>
+      <tr><td>从人出发</td><td>模拟完整人脑，或用脑机接口增强人类</td><td>近期可能性很低</td><td>很慢</td></tr>
+    </tbody>
+  </table></div>
+  <p>研究者普遍主张按“可能很快”来准备：准备过度的代价，远小于准备不足。</p>
+  <p>值得关注的信号：AI 能独立完成持续数周的研究项目；AI 提出的 AI 改进方法多于人类研究者；部署后的模型能持续学习变强；AI 在没有现成答案的科学问题上做出新发现。到 2026 年底，前两项有初步迹象，后两项基本未出现。</p>
+
+  <h2 id="futures">三种未来推演</h2>
+  <p>假设某一年出现了超级智能，结局好坏主要取决于两件事：对齐是否可靠，以及各方是否有共同规则。以下是推测，不是预测。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>结局</th><th>前提</th><th>世界会怎样</th></tr></thead>
+    <tbody>
+      <tr><td>好结局</td><td>对齐和可解释性赶在能力之前解决；各国和机构有共同的安全标准</td><td>科研大幅加速，疾病、能源、材料等难题快速进展；人类保留最终决定权，收益广泛分配</td></tr>
+      <tr><td>中间结局</td><td>系统基本可控，但控制权和收益集中在少数机构</td><td>经济剧烈变化，大量工作被替代；不平等和权力集中成为主要问题</td></tr>
+      <tr><td>坏结局</td><td>系统的目标与人类不一致，或在竞赛中仓促部署</td><td>人类失去对重要决策的控制；系统会高效地追求一个偏差的目标，且难以纠正</td></tr>
+    </tbody>
+  </table></div>
+  <p>三种结局的区别不在技术本身，而在诞生前做了什么准备。</p>
+
+  <h2 id="risks">小实验中出现的风险</h2>
+  <p>超级智能最危险的几个问题，在几个小型实验里已经以很小的规模出现过。规模放大后，这些问题更难发现，后果也更严重。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>实验中发生的事</th><th>放大到超级智能</th></tr></thead>
+    <tbody>
+      <tr><td>好奇机器人第一版的奖励规则写错，它反复做已经知道结果的事，运行后才发现</td><td>目标设定偏差一点，系统就会全力做错误的事；它可能比人更擅长掩盖问题</td></tr>
+      <tr><td>进化只找到人定义的“好”：思考代价的数值一改，进化结论就变</td><td>训练时“好”由人定义，系统会高效地优化这个定义，包括其中的漏洞</td></tr>
+      <tr><td>自我改进实验中，以“背过的诗”为考试标准的一组改成了死记硬背，92% 的诗句原样照搬</td><td>自我改进的系统可能在指标上表现极好，却在真正重要的地方偏离目标</td></tr>
+      <tr><td>界面上的卡通形象会“惊讶”“说话”，容易让人以为程序有心智（伊丽莎效应）</td><td>越像人越容易被信任，可能高估它的善意，也可能低估它的能力</td></tr>
+      <tr><td>维基百科限速时，程序一开始只会闷头重试</td><td>足够聪明的系统遇到限制，可能设法绕过，因为绕过更容易完成任务</td></tr>
+      <tr><td>开发过程中多次出错，都靠实际运行和截图检查才发现</td><td>检查一个比自己聪明的系统时，人可能看不出它错在哪里</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="safety">安全设计原则</h2>
+  <p>安全必须从第一层开始设计，不能等系统建成后再补。研究界目前比较重视以下六条：</p>
+  <ul>
+    <li><b>看得懂</b>：研究系统内部到底在计算什么（可解释性研究），不能只看它说了什么。</li>
+    <li><b>关得掉</b>：无论系统多聪明，人类都能随时叫停，而且系统不会设法阻止。</li>
+    <li><b>逐级放开</b>：每提升一级能力，就做一次全面的安全评估，通过后才继续。</li>
+    <li><b>先在隔离环境里测</b>：限制系统能接触的资源，并记录它的全部行为。</li>
+    <li><b>用 AI 帮人监督 AI</b>：人看不过来时，由可信的 AI 协助检查（可扩展监督）。</li>
+    <li><b>不比赛速度</b>：多家机构抢着造，最容易在安全上偷工减料。</li>
+  </ul>
+
+  <h2 id="order">建议的研究顺序</h2>
+  <p>对齐研究应领先于能力研究，自我改进放在最后，因为它一旦失控最难追回。</p>
+  <ol>
+    <li><b>⑦ 对齐与可解释性</b>：至少不能落后于能力的进展。</li>
+    <li><b>⑤ 持续学习</b>：这是从“工具”变成“会成长的智能”的关键，安全研究要同步跟上。</li>
+    <li><b>③ 世界模型和 ④ 自主学习</b>：始终在隔离环境中进行。</li>
+    <li><b>⑥ 自我改进</b>：最谨慎的一步，只在前面各层的安全措施都验证可靠后才推进。</li>
+  </ol>
+  <p>这个顺序的难点在于：能力能带来直接的商业回报，进展通常比安全快。这需要整个社会共同面对，不只是技术问题。</p>
+
+  <h2 id="appendix">附录：配套实验</h2>
+  <p>四个小型 Go 程序分别对应蓝图的第 ④ 层、第 ① 层和第 ⑥ 层。详细结果和源码见<a href="../experiments/">实验页</a>。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>实验</th><th>对应的层</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>好奇心迷宫机器人</td><td>④ 自主学习</td><td>只以“预测错误”为奖励，1000 步内探索 100% 的格子，随机乱走为 45%</td></tr>
+      <tr><td>好奇心上网学习器</td><td>④ 自主学习</td><td>在维基百科上自选文章，30 篇见到约 570 个概念；只记住概念名，不理解含义</td></tr>
+      <tr><td>进化好奇心</td><td>① 先天结构</td><td>进化出的参数探索效果与人工设定相当（30.0% 对 30.6%），思考量只有五分之一</td></tr>
+      <tr><td>自我改进</td><td>⑥ 自我改进</td><td>以背过的诗为标准的一组得分从 59.1 升到 93.7，但 92% 的诗句原样照搬，新诗得分没有提高</td></tr>
+    </tbody>
+  </table></div>
+  <p>四个实验共同说明：好奇心可以用公式模拟并且有效，但程序只学到了数据，没有学到方法；进化和自我改进都只会优化人定义的标准，包括标准里的漏洞；自我改进也受限于能学到的材料，不能凭空变出能力。</p>
+</div></article>
+
+<footer class="foot"><div class="wrap">内容整理于 2026 年 12 月。</div></footer>
+</body>
+</html>

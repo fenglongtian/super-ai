@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>好奇心上网学习器</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f5f2;
+    --surface-1: #ffffff;
+    --border: #e4e2dc;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ecebe7;
+    --series-1: #257de0;
+    --accent-soft: #e8f1fc;
+    --good: #008a17;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111;
+      --surface-1: #191919;
+      --border: #2e2e2e;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #262626;
+      --series-1: #338ced;
+      --accent-soft: #1b2a3c;
+      --good: #0aac23;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.6 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0 0 20px; font-size: 14px; }
+
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  input {
+    flex: 0 1 280px; padding: 9px 12px; font: inherit; color: inherit;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  }
+  button {
+    padding: 9px 18px; font: inherit; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  }
+  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 14px; margin-bottom: 18px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); flex: none; }
+  .dot.on { background: var(--good); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  .stat .label { font-size: 13px; color: var(--text-secondary); }
+  .stat .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: 14px; color: var(--text-secondary); font-weight: 400; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+  .panel h2 { font-size: 16px; margin: 0 0 4px; }
+  .panel .hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+  .empty { color: var(--text-secondary); font-size: 14px; padding: 10px 0; }
+
+  .card { border-top: 1px solid var(--border); padding: 14px 0; }
+  .card:first-of-type { border-top: 0; padding-top: 4px; }
+  .card .head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .card a { color: var(--text-primary); font-weight: 600; font-size: 16px; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+  .card .num { color: var(--text-secondary); font-size: 13px; flex: none; }
+  .card .meta { font-size: 13px; color: var(--text-secondary); margin: 2px 0 6px; }
+  .card .summary { font-size: 14px; margin: 0 0 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-secondary); }
+  .bar-track { flex: 1; height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--series-1); border-radius: 3px; }
+
+  .cand { display: grid; grid-template-columns: 1fr 90px 52px; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; }
+  .cand .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cand .t small { color: var(--text-secondary); }
+  .cand .s { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 13px; }
+  .cand.first .t { font-weight: 600; }
+
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .axis { fill: var(--text-secondary); font-size: 11px; }
+  .chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart .bar { fill: var(--series-1); pointer-events: none; }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .bar.hover { opacity: .75; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+    font-size: 12px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%);
+    display: none;
+  }
+
+  .safety ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .safety li { margin: 3px 0; }
+
+  /* ===== 小人 ===== */
+  .hero { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center; margin-bottom: 18px; }
+  @media (max-width: 600px) { .hero { grid-template-columns: 1fr; justify-items: center; } }
+  .av { width: 220px; height: 240px; display: block; overflow: visible; }
+  .av .skin { fill: #f3c9a5; }
+  .av .hair { fill: #3a2a20; }
+  .av { --shirt-c: var(--series-1); --grow: 1; --hs: 1; --tilt: 0deg; }
+  .av .shirt { fill: var(--shirt-c); transition: fill .6s; }
+  .av .sleeve { fill: none; stroke: var(--shirt-c); stroke-linecap: round; transition: stroke .6s; }
+  .av .ink { fill: #2a2a2a; }
+  .av .line { fill: none; stroke: #2a2a2a; stroke-width: 3; stroke-linecap: round; }
+  .av .white { fill: #ffffff; }
+  .av .book-cover { fill: #f47230; }
+  .av .paper-line { stroke: #c9c6bd; stroke-width: 2; stroke-linecap: round; }
+  .av .blush { fill: #ee7fac; opacity: .45; }
+  .av .shadow { fill: var(--text-primary); opacity: .08; }
+  .av .mark { font: 700 44px -apple-system, sans-serif; }
+  .av .mark-ex { fill: #f47230; }
+  .av .mark-q { fill: var(--series-1); }
+  .av .zzz text { fill: var(--text-secondary); font: 700 18px -apple-system, sans-serif; }
+
+  /* 可变部件默认都隐藏，按心情显示 */
+  .av .v { display: none; }
+  .av[data-mood="idle"]      :is(.eyes-open, .m-smile, .arms-rest) { display: inline; }
+  .av[data-mood="reading"]   :is(.eyes-open, .m-flat, .book, .hands) { display: inline; }
+  .av[data-mood="surprised"] :is(.eyes-wide, .m-o, .mark-ex, .book, .hands) { display: inline; }
+  .av[data-mood="noting"]    :is(.eyes-open, .m-smile, .note, .hands) { display: inline; }
+  .av[data-mood="confused"]  :is(.eyes-open, .m-flat, .mark-q, .arms-rest) { display: inline; }
+  .av[data-mood="sleeping"]  :is(.eyes-closed, .m-flat, .zzz, .book, .hands) { display: inline; }
+  .av[data-mood="done"]      :is(.eyes-happy, .m-big, .arms-up) { display: inline; }
+
+  /* 动作 */
+  .av .eyes-open { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .av[data-mood="reading"] .pupils { animation: scan 1.6s ease-in-out infinite; }
+  @keyframes scan { 0%, 100% { transform: translate(-3px, 3px); } 50% { transform: translate(3px, 3px); } }
+  .av[data-mood="noting"] .pupils { transform: translate(0, 4px); }
+  .av[data-mood="surprised"] .brows { transform: translateY(-7px); }
+  .av[data-mood="surprised"] .whole { animation: hop .5s ease-out 2; }
+  @keyframes hop { 50% { transform: translateY(-10px); } }
+  .av[data-mood="confused"] { --tilt: -10deg; }
+  .av .head { transform-box: view-box; transform-origin: 110px 140px; transition: transform .6s; transform: rotate(var(--tilt)) scale(var(--hs)); }
+  .av .brows { transition: transform .3s; }
+  .av .pencil { transform-box: fill-box; transform-origin: bottom left; animation: write .35s ease-in-out infinite alternate; }
+  @keyframes write { from { transform: rotate(-6deg) translateX(-3px); } to { transform: rotate(6deg) translateX(3px); } }
+  .av .zzz text { animation: floatz 2.4s ease-in-out infinite; opacity: 0; }
+  .av .zzz text:nth-child(2) { animation-delay: .8s; }
+  .av .zzz text:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes floatz { 0% { opacity: 0; transform: translate(0, 8px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px); } }
+  .av[data-mood="sleeping"] .whole { animation: breathe 3s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: translateY(3px); } }
+  .av[data-mood="done"] .whole { animation: hop .6s ease-out 3; }
+  .av .mark-ex, .av .mark-q { transform-box: fill-box; transform-origin: bottom center; animation: pop .35s ease-out; }
+  @keyframes pop { from { transform: scale(.2); } to { transform: scale(1); } }
+  /* ===== 成长阶段：0 婴儿 / 1 幼儿 / 2 小学生 / 3 中学生 / 4 大学生 ===== */
+  .av .grow { transform-box: view-box; transform-origin: 110px 232px; transform: scale(var(--grow)); transition: transform .8s cubic-bezier(.3, 1.6, .5, 1); }
+  .av[data-stage="0"] { --grow: .62; --hs: 1.18; --shirt-c: #8cc4f0; }
+  .av[data-stage="1"] { --grow: .74; --hs: 1.08; --shirt-c: #00b894; }
+  .av[data-stage="2"] { --grow: .86; --hs: 1;    --shirt-c: var(--series-1); }
+  .av[data-stage="3"] { --grow: .95; --hs: 1;    --shirt-c: #6a4ce2; }
+  .av[data-stage="4"] { --grow: 1;   --hs: 1;    --shirt-c: #2a2f45; }
+  .av .acc { display: none; }
+  .av[data-stage="0"] .hair-baby,
+  .av:not([data-stage="0"]) .hair-full,
+  .av[data-stage="2"] .straps,
+  .av:is([data-stage="3"], [data-stage="4"]) .glasses,
+  .av[data-stage="4"] .cap { display: inline; }
+  /* 书：幼儿看图画书，其他阶段看文字书 */
+  .av[data-stage="1"] .book .words, .av:not([data-stage="1"]) .book .pics { display: none; }
+  /* 婴儿不看书，抱奶瓶；手也靠拢一些 */
+  .av[data-stage="0"][data-mood] :is(.book, .hands) { display: none; }
+  .av[data-stage="0"]:is([data-mood="reading"], [data-mood="surprised"], [data-mood="sleeping"], [data-mood="noting"]) :is(.bottle, .hands-baby) { display: inline; }
+  .av[data-stage="0"][data-mood="noting"] .note { display: none; }
+  .av.grew .whole { animation: hop .45s ease-out 3 !important; }
+  .av .sparkle { display: none; }
+  .av.grew .sparkle { display: inline; }
+  .av .sparkle text { fill: #f2a600; font: 700 22px -apple-system, sans-serif; animation: twinkle .9s ease-in-out infinite alternate; }
+  .av .sparkle text:nth-child(2) { animation-delay: .3s; }
+  .av .sparkle text:nth-child(3) { animation-delay: .6s; }
+  @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+
+  .growth { margin-top: 10px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .growth .steps { display: flex; gap: 2px; flex: 1; min-width: 220px; }
+  .growth .step { flex: 1; text-align: center; }
+  .growth .step .seg { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+  .growth .step .seg div { height: 100%; background: var(--series-1); border-radius: 3px; transition: width .6s; }
+  .growth .step.now { color: var(--text-primary); font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) { .av *, .av { animation: none !important; } }
+
+  .bubble {
+    position: relative; background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 20px; font-size: 18px; line-height: 1.6; min-height: 64px;
+  }
+  .bubble::before {
+    content: ""; position: absolute; left: -9px; top: 32px; width: 16px; height: 16px;
+    background: var(--surface-1); border-left: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    transform: rotate(45deg);
+  }
+  @media (max-width: 600px) { .bubble::before { display: none; } }
+  .bubble .small { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>好奇心上网学习器</h1>
+  <p class="sub">给它一个起点话题，它会在中文维基百科上自己决定下一篇读什么：在读过的文章里反复被提到、自己却还没读过的概念，最想去读。</p>
+
+  <div class="controls">
+    <input id="topic" value="人工智能" placeholder="输入一个起点话题，例如：人工智能">
+    <button id="startBtn" class="primary">开始学习</button>
+    <button id="stopBtn" disabled>停止</button>
+  </div>
+  <div class="status"><span id="dot" class="dot"></span><span id="status">连接中……</span></div>
+
+
+  <div class="hero">
+    <svg class="av" id="avatar" data-mood="idle" data-stage="0" viewBox="0 0 220 240" role="img" aria-label="学习中的小人">
+      <ellipse class="shadow" cx="110" cy="230" rx="62" ry="8"/>
+      <g class="grow"><g class="whole">
+        <!-- 举手的胳膊（结束时） -->
+        <g class="v arms-up">
+          <path class="sleeve" stroke-width="16" d="M72 178 L44 122"/>
+          <path class="sleeve" stroke-width="16" d="M148 178 L176 122"/>
+          <circle class="skin" cx="43" cy="117" r="10"/><circle class="skin" cx="177" cy="117" r="10"/>
+        </g>
+        <!-- 身体 -->
+        <path class="shirt" d="M58 232 Q58 166 110 160 Q162 166 162 232 Z"/>
+        <!-- 书包带（小学生） -->
+        <g class="acc straps">
+          <path d="M78 172 L84 232" stroke="#c0392b" stroke-width="8" stroke-linecap="round"/>
+          <path d="M142 172 L136 232" stroke="#c0392b" stroke-width="8" stroke-linecap="round"/>
+        </g>
+        <!-- 学士服的领子（大学生） -->
+        <g class="acc cap"><path d="M92 162 L110 190 L128 162" fill="none" stroke="#f2a600" stroke-width="5" stroke-linejoin="round"/></g>
+        <!-- 垂下的胳膊（等待、歪头时） -->
+        <g class="v arms-rest">
+          <path class="sleeve" stroke-width="15" d="M66 184 L60 218"/>
+          <path class="sleeve" stroke-width="15" d="M154 184 L160 218"/>
+          <circle class="skin" cx="60" cy="222" r="9"/><circle class="skin" cx="160" cy="222" r="9"/>
+        </g>
+        <!-- 头 -->
+        <g class="head">
+          <rect class="skin" x="100" y="136" width="20" height="28" rx="6"/>
+          <circle class="skin" cx="63" cy="98" r="10"/><circle class="skin" cx="157" cy="98" r="10"/>
+          <circle class="skin" cx="110" cy="96" r="48"/>
+          <path class="hair acc hair-full" d="M61 96 Q56 44 110 42 Q164 44 159 96 Q152 70 130 64 Q112 80 88 66 Q68 74 61 96 Z"/>
+          <path class="acc hair-baby" d="M104 52 Q100 36 114 38 Q124 42 116 50" fill="none" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/>
+          <g class="brows">
+            <path class="line" d="M84 80 L100 77"/><path class="line" d="M120 77 L136 80"/>
+          </g>
+          <!-- 眼睛：睁开 / 睁大 / 闭上 / 笑眯眯 -->
+          <g class="v eyes-open">
+            <circle class="white" cx="94" cy="98" r="9" stroke="#2a2a2a" stroke-width="1.5"/>
+            <circle class="white" cx="126" cy="98" r="9" stroke="#2a2a2a" stroke-width="1.5"/>
+            <g class="pupils"><circle class="ink" cx="94" cy="99" r="4.5"/><circle class="ink" cx="126" cy="99" r="4.5"/></g>
+          </g>
+          <g class="v eyes-wide">
+            <circle class="white" cx="94" cy="97" r="12" stroke="#2a2a2a" stroke-width="1.5"/>
+            <circle class="white" cx="126" cy="97" r="12" stroke="#2a2a2a" stroke-width="1.5"/>
+            <circle class="ink" cx="94" cy="97" r="4"/><circle class="ink" cx="126" cy="97" r="4"/>
+          </g>
+          <g class="v eyes-closed">
+            <path class="line" d="M85 100 Q94 105 103 100"/><path class="line" d="M117 100 Q126 105 135 100"/>
+          </g>
+          <g class="v eyes-happy">
+            <path class="line" d="M85 102 Q94 92 103 102"/><path class="line" d="M117 102 Q126 92 135 102"/>
+          </g>
+          <!-- 眼镜（中学生、大学生） -->
+          <g class="acc glasses" fill="none" stroke="#2a2a2a" stroke-width="2.5">
+            <circle cx="94" cy="98" r="14"/><circle cx="126" cy="98" r="14"/><path d="M108 97 Q110 94 112 97"/>
+          </g>
+          <circle class="blush" cx="80" cy="114" r="7"/><circle class="blush" cx="140" cy="114" r="7"/>
+          <!-- 嘴：微笑 / 平 / O 形 / 大笑 -->
+          <path class="v m-smile line" d="M100 119 Q110 127 120 119"/>
+          <path class="v m-flat line" d="M103 122 L117 122"/>
+          <ellipse class="v m-o ink" cx="110" cy="123" rx="6" ry="8"/>
+          <path class="v m-big ink" d="M96 116 Q110 136 124 116 Z"/>
+          <!-- 学士帽（大学生） -->
+          <g class="acc cap">
+            <rect x="80" y="44" width="60" height="14" rx="3" fill="#2a2f45"/>
+            <path d="M54 44 L110 24 L166 44 L110 62 Z" fill="#2a2f45"/>
+            <path d="M110 43 L158 50 L158 70" fill="none" stroke="#f2a600" stroke-width="2.5"/>
+            <rect x="154" y="68" width="8" height="12" rx="2" fill="#f2a600"/>
+          </g>
+        </g>
+        <!-- 书：文字书 / 图画书 -->
+        <g class="v book">
+          <rect class="book-cover" x="68" y="166" width="84" height="52" rx="5"/>
+          <rect class="white" x="73" y="170" width="36" height="44" rx="2"/>
+          <rect class="white" x="111" y="170" width="36" height="44" rx="2"/>
+          <path class="words paper-line" d="M78 180 H104 M78 188 H104 M78 196 H100 M116 180 H142 M116 188 H142 M116 196 H136"/>
+          <g class="pics">
+            <circle cx="91" cy="190" r="9" fill="#f2a600"/>
+            <path d="M129 180 L140 200 L118 200 Z" fill="#00b894"/>
+          </g>
+        </g>
+        <!-- 奶瓶（婴儿） -->
+        <g class="acc bottle">
+          <path d="M106 158 Q110 148 114 158 Z" fill="#f2a600"/>
+          <rect x="103" y="157" width="14" height="6" rx="2" fill="#ee7fac"/>
+          <rect x="99" y="162" width="22" height="44" rx="7" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+          <rect x="101" y="180" width="18" height="24" rx="5" fill="#fff3d6"/>
+        </g>
+        <g class="acc hands-baby"><circle class="skin" cx="96" cy="190" r="9"/><circle class="skin" cx="124" cy="190" r="9"/></g>
+        <!-- 笔记本和铅笔 -->
+        <g class="v note">
+          <rect class="white" x="72" y="176" width="76" height="44" rx="3" stroke="#c9c6bd" stroke-width="1.5"/>
+          <path class="paper-line" d="M80 188 H140 M80 197 H140 M80 206 H120"/>
+          <g class="pencil"><rect x="118" y="186" width="7" height="30" rx="2" fill="#f2a600" transform="rotate(35 121 201)"/></g>
+        </g>
+        <!-- 手（拿着书或笔记本时） -->
+        <g class="v hands"><circle class="skin" cx="70" cy="196" r="10"/><circle class="skin" cx="150" cy="196" r="10"/></g>
+        <!-- 头上的符号 -->
+        <text class="v mark mark-ex" x="164" y="58">!</text>
+        <text class="v mark mark-q" x="162" y="58">?</text>
+        <g class="v zzz"><text x="158" y="62">Z</text><text x="172" y="44">z</text><text x="184" y="28">z</text></g>
+        <g class="sparkle"><text x="30" y="70">✦</text><text x="178" y="96">✦</text><text x="44" y="150">✦</text></g>
+      </g></g>
+    </svg>
+    <div>
+      <div class="bubble" id="bubble">咿呀……给我一个话题吧！</div>
+      <div class="growth" id="growth"></div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">已读文章</div><div class="value" id="sRead">0</div></div>
+    <div class="stat"><div class="label">见过的概念</div><div class="value" id="sKnown">0</div></div>
+    <div class="stat"><div class="label">最近一篇的惊讶度</div><div class="value" id="sSurprise">–</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>学习记录</h2>
+      <p class="hint">最新读的在最上面。惊讶度 = 这篇文章里第一次见到的概念占多少。</p>
+      <div id="cards"><div class="empty">还没有开始。</div></div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>惊讶曲线</h2>
+        <p class="hint">每根柱子是一篇文章的惊讶度。学得越多，新东西越少，柱子会越来越矮。</p>
+        <div class="chart" id="chart"><div class="empty">读完第一篇后显示。</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>好奇清单</h2>
+        <p class="hint">接下来最想读的概念。好奇分 = 被提到的次数 × 0.7<sup>离起点的层数</sup>，第一个就是下一篇。</p>
+        <div id="cands"><div class="empty">还没有。</div></div>
+      </div>
+
+      <div class="panel safety">
+        <h2>安全限制</h2>
+        <p class="hint">让程序自己上网，先把边界划清楚：</p>
+        <ul>
+          <li>只访问 zh.wikipedia.org 一个网站</li>
+          <li>只读取，不提交、不修改任何东西</li>
+          <li>一次最多读 <span id="maxPages">30</span> 篇，到了自动停止</li>
+          <li>每篇之间等 3 秒；被限速时按网站要求等待，不给网站造成压力</li>
+          <li>随时可以点“停止”</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// 维基百科的标题和摘要是外部内容，放进页面前先转义，防止被当成 HTML 执行
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const wikiLink = (t) => 'https://zh.wikipedia.org/wiki/' + encodeURIComponent(t);
+
+let lastCardCount = -1;
+
+
+// 成长阶段：按“见过的概念数”决定
+const STAGES = [
+  { name: '婴儿', min: 0 },
+  { name: '幼儿', min: 40 },
+  { name: '小学生', min: 150 },
+  { name: '中学生', min: 300 },
+  { name: '大学生', min: 500 },
+];
+function stageOf(known) {
+  let st = 0;
+  STAGES.forEach((x, i) => { if (known >= x.min) st = i; });
+  return st;
+}
+
+// 不同阶段说话方式不同：每种心情一组 5 句，按阶段 0~4 取
+function talk(mood, st, s, cards) {
+  const last = cards[cards.length - 1] || {};
+  const t = `《${esc(s.current || last.title || s.topic)}》`;
+  const n = last.newConcepts || 0;
+  const lines = {
+    idle:      ['咿呀……给我一个话题吧！', '给我一个话题，我想学！', '给我一个话题，我自己去学！', '给我一个话题，我自己去学！', '请给我一个研究方向。'],
+    thinking:  ['咿呀？', `${esc(s.topic)}！我要看${esc(s.topic)}！`, `从《${esc(s.topic)}》开始，先想想读什么……`, `从《${esc(s.topic)}》开始，先想想读什么……`, `以《${esc(s.topic)}》为起点，规划阅读顺序……`],
+    reading:   [`咿呀……${t}……`, `看${t}，好多字……`, `正在读${t}……`, `正在读${t}，看看讲了什么。`, `正在研读${t}。`],
+    surprised: ['哇哇！好多新东西！', `哇！${n} 个新东西！`, `哇！${t}里有 ${n} 个我没见过的概念！`, `${t}里居然有 ${n} 个新概念，有意思！`, `${t}引入了 ${n} 个新概念，值得深入。`],
+    noting:    ['咿……这个见过。', `这个我见过！记下 ${n} 个新的。`, `${t}里的东西我大多见过了，把新学的 ${n} 个记下来。`, `大部分都懂了，整理一下新学的 ${n} 个。`, `与已有知识高度重合，补充 ${n} 个新概念即可。`],
+    confused:  ['呜……？', '这个看不懂，换一个！', '嗯？这篇读不了，换一篇。', '嗯？这篇读不了，换一篇。', '这篇无法阅读，跳过。'],
+    sleeping:  ['（睡着了）', '困了，睡一会儿……', '网站说我读太快了，先睡一会儿……', '网站说我读太快了，先休息一下。', '访问受限，按要求暂停。'],
+    done:      ['咿呀！', `学完啦！读了 ${cards.length} 本书！`, `学完啦！读了 ${cards.length} 篇，见过 ${s.known} 个概念。`, `学完了：读了 ${cards.length} 篇，见过 ${s.known} 个概念。`, `学业完成：读了 ${cards.length} 篇，掌握 ${s.known} 个概念。`],
+  };
+  return lines[mood][st];
+}
+
+function renderGrowth(st, known) {
+  $('growth').innerHTML = '<span>成长：</span><div class="steps">' + STAGES.map((x, i) => {
+    const next = STAGES[i + 1];
+    let pct = 0;
+    if (i < st) pct = 100;
+    else if (i === st) pct = next ? Math.min(100, (known - x.min) / (next.min - x.min) * 100) : 100;
+    return `<div class="step${i === st ? ' now' : ''}"><div class="seg"><div style="width:${pct}%"></div></div>${x.name}</div>`;
+  }).join('') + '</div>' +
+  (STAGES[st + 1] ? `<span>再见 ${STAGES[st + 1].min - known} 个概念长成${STAGES[st + 1].name}</span>` : '<span>已经长大啦</span>');
+}
+
+// 根据学习器的状态，决定小人的心情、成长阶段和要说的话
+let lastMood = '', lastStage = -1, grewUntil = 0;
+function renderAvatar(s, cards) {
+  const last = cards[cards.length - 1];
+  const known = s.known || 0;
+  const st = stageOf(known);
+  let mood = 'idle', small = '';
+  switch (s.phase) {
+    case 'thinking': mood = 'thinking'; break;
+    case 'reading':  mood = 'reading'; small = `这是第 ${cards.length + 1} 篇`; break;
+    case 'learned':  mood = last && last.surprise >= 60 ? 'surprised' : 'noting'; if (last) small = `惊讶度 ${last.surprise}%`; break;
+    case 'confused': mood = 'confused'; small = esc(s.status); break;
+    case 'sleeping': mood = 'sleeping'; small = esc(s.status); break;
+    case 'done':     mood = 'done'; small = esc(s.status); break;
+  }
+  const av = $('avatar');
+
+  // 长大了：跳一跳、冒星星，气泡里说一句
+  if (lastStage >= 0 && st > lastStage) {
+    grewUntil = Date.now() + 4000;
+    av.classList.remove('grew'); void av.getBoundingClientRect(); av.classList.add('grew');
+  }
+  lastStage = st;
+  av.setAttribute('data-stage', st);
+  const growing = Date.now() < grewUntil;
+  if (!growing) av.classList.remove('grew');
+
+  const shownMood = mood === 'thinking' ? 'idle' : mood;
+  if (shownMood !== lastMood) {
+    // 换心情时，先清掉再设置，让“！”“？”的弹出动画重新播放
+    av.setAttribute('data-mood', '');
+    void av.getBoundingClientRect();
+    av.setAttribute('data-mood', shownMood);
+    lastMood = shownMood;
+  }
+
+  const say = growing ? `我长大了！现在是${STAGES[st].name}了！` : talk(mood, st, s, cards);
+  $('bubble').innerHTML = say + (small && !growing ? `<span class="small">${small}</span>` : '');
+  renderGrowth(st, known);
+}
+
+async function refresh() {
+  let s;
+  try {
+    const res = await fetch('/api/state');
+    s = await res.json();
+  } catch {
+    $('status').textContent = '连不上后端，请确认 go run . 还在运行';
+    $('dot').className = 'dot';
+    return;
+  }
+  const cards = s.cards || [];
+  const cands = s.candidates || [];
+
+  $('status').textContent = s.status;
+  renderAvatar(s, cards);
+  $('dot').className = s.running ? 'dot on' : 'dot';
+  $('startBtn').disabled = s.running;
+  $('stopBtn').disabled = !s.running;
+  $('topic').disabled = s.running;
+  if (s.topic && document.activeElement !== $('topic')) $('topic').value = s.topic; // 输入框显示实际在学的话题
+  $('maxPages').textContent = s.maxPages;
+
+  $('sRead').innerHTML = `${cards.length}<small> / ${s.maxPages}</small>`;
+  $('sKnown').textContent = s.known;
+  $('sSurprise').textContent = cards.length ? cards[cards.length - 1].surprise + '%' : '–';
+
+  if (cards.length !== lastCardCount) {
+    lastCardCount = cards.length;
+    renderCards(cards);
+    renderChart(cards);
+  }
+  renderCands(cands);
+}
+
+function renderCards(cards) {
+  if (!cards.length) { $('cards').innerHTML = '<div class="empty">还没有开始。</div>'; return; }
+  $('cards').innerHTML = cards.map((c, i) => ({ c, n: i + 1 })).reverse().map(({ c, n }) => `
+    <div class="card">
+      <div class="head">
+        <a href="${wikiLink(c.title)}" target="_blank" rel="noopener">${esc(c.title)}</a>
+        <span class="num">第 ${n} 篇</span>
+      </div>
+      <div class="meta">${c.depth === 0 ? '起点' : `第 ${c.depth} 层 · 在《${esc(c.from)}》里第一次看到`} · ${esc(c.reason)}</div>
+      ${c.summary ? `<p class="summary">${esc(c.summary)}</p>` : ''}
+      <div class="bar-row">
+        <span>惊讶度 ${c.surprise}%</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${c.surprise}%"></div></div>
+        <span>新概念 ${c.newConcepts} / ${c.links}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderCands(cands) {
+  if (!cands.length) { $('cands').innerHTML = '<div class="empty">还没有。</div>'; return; }
+  const max = cands[0].score || 1;
+  $('cands').innerHTML = cands.map((c, i) => `
+    <div class="cand${i === 0 ? ' first' : ''}">
+      <div class="t" title="${esc(c.title)}">${esc(c.title)} <small>提到 ${c.mentions} 次 · 第 ${c.depth} 层</small></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(c.score / max) * 100}%"></div></div>
+      <div class="s">${c.score.toFixed(2)}</div>
+    </div>`).join('');
+}
+
+// 惊讶曲线：每篇文章一根柱子，柱子顶部圆角，柱子之间留 2px 空隙，悬停显示具体数字
+function renderChart(cards) {
+  const box = $('chart');
+  if (!cards.length) { box.innerHTML = '<div class="empty">读完第一篇后显示。</div>'; return; }
+  const W = 400, H = 170, left = 34, bottom = 20, top = 6;
+  const plotW = W - left, plotH = H - bottom - top;
+  const slots = Math.max(cards.length, 10);
+  const slotW = plotW / slots;
+  const barW = Math.max(slotW - 2, 2);
+  const y = (v) => top + plotH * (1 - v / 100);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="每篇文章的惊讶度">`;
+  for (const v of [0, 50, 100]) {
+    svg += `<line class="gridline" x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axis" x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
+  }
+  cards.forEach((c, i) => {
+    const x = left + i * slotW + 1;
+    const h = Math.max(plotH * c.surprise / 100, 0);
+    const r = Math.min(4, barW / 2, h);
+    const yTop = y(c.surprise), yBase = y(0);
+    // 顶部两个角是圆的，底部贴着基线是直的
+    const d = h <= 0 ? '' :
+      `M${x},${yBase} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${yBase} Z`;
+    svg += `<rect class="hit" data-i="${i}" x="${left + i * slotW}" y="${top}" width="${slotW}" height="${plotH}"/>`;
+    if (d) svg += `<path class="bar" data-i="${i}" d="${d}"/>`;
+  });
+  svg += `<text class="axis" x="${left}" y="${H - 4}">第 1 篇</text>`;
+  if (cards.length > 1) svg += `<text class="axis" x="${left + (cards.length - 0.5) * slotW}" y="${H - 4}" text-anchor="middle">${cards.length}</text>`;
+  svg += `</svg><div class="tip" id="tip"></div>`;
+  box.innerHTML = svg;
+
+  const tip = $('tip');
+  box.querySelectorAll('.hit').forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      const i = +el.dataset.i, c = cards[i];
+      box.querySelectorAll('.bar').forEach((b) => b.classList.toggle('hover', +b.dataset.i === i));
+      tip.innerHTML = `第 ${i + 1} 篇 · ${esc(c.title)}<br>惊讶度 ${c.surprise}%（新概念 ${c.newConcepts} / ${c.links}）`;
+      const rect = el.getBoundingClientRect(), boxRect = box.getBoundingClientRect();
+      const barTop = (y(c.surprise) / H) * boxRect.height;
+      tip.style.left = (rect.left - boxRect.left + rect.width / 2) + 'px';
+      tip.style.top = barTop + 'px';
+      tip.style.display = 'block';
+    });
+    el.addEventListener('mouseleave', () => {
+      tip.style.display = 'none';
+      box.querySelectorAll('.bar').forEach((b) => b.classList.remove('hover'));
+    });
+  });
+}
+
+$('startBtn').onclick = async () => {
+  const topic = $('topic').value.trim();
+  if (!topic) { $('topic').focus(); return; }
+  const res = await fetch('/api/start', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }),
+  });
+  if (!res.ok) alert(await res.text());
+  lastCardCount = -1;
+  refresh();
+};
+$('stopBtn').onclick = async () => { await fetch('/api/stop', { method: 'POST' }); refresh(); };
+$('topic').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('startBtn').disabled) $('startBtn').click(); });
+
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

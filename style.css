@@ -1,0 +1,52 @@
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1b1b1d,#f1efe9);--mute:light-dark(#66655f,#a6a39b);--line:light-dark(#e6e3dc,#2d2b28);--card:light-dark(#f6f4ef,#1d1b19);--seal:light-dark(#c8322a,#ff6a5c);--good:light-dark(#1f8a3a,#4cc46a);--warn:light-dark(#c98a00,#f0b429);--bad:light-dark(#c8322a,#ff6a5c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+a{color:var(--seal)}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.2}
+h1{font-size:clamp(34px,6vw,56px);margin:0 0 14px;line-height:1.05}
+h2{font-size:clamp(24px,3vw,30px);margin:48px 0 10px}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(5vw,16px)}
+.narrow{max-width:780px}
+.lead{font-size:19px;color:var(--mute);max-width:44em}
+
+/* 站点导航 */
+.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.top .wrap{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap;min-height:60px}
+.brand{font:700 19px "Noto Serif SC",serif;color:var(--ink);text-decoration:none;margin-right:auto}
+.top nav{display:flex;gap:4px 18px;flex-wrap:wrap}
+.top nav a{color:var(--mute);text-decoration:none;font-size:15px;padding:8px 0}
+.top nav a:hover,.top nav a[aria-current]{color:var(--ink)}
+.top nav a[aria-current]{border-bottom:2px solid var(--seal)}
+
+.band{padding-block:clamp(32px,5vw,72px)}
+.alt{background:var(--card)}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:28px}
+
+/* 表格 */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0 22px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.good{background:var(--good)}.warn{background:var(--warn)}.bad{background:var(--bad)}
+
+/* 卡片入口 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:22px}
+.card{display:block;background:var(--card);border-radius:16px;padding:22px;text-decoration:none;color:var(--ink)}
+.alt .card{background:var(--bg)}
+.card b{display:block;font:700 21px "Noto Serif SC",serif;margin-bottom:6px}
+.card span{color:var(--mute);font-size:15px}
+.card:hover b{color:var(--seal)}
+
+pre{background:var(--card);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:14px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+img{max-width:100%;height:auto;border-radius:12px;display:block}
+figure{margin:20px 0}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.note{color:var(--mute);font-size:15px}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;margin:18px 0 0;padding:0;list-style:none}
+.toc a{color:var(--mute)}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}}

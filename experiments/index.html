@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>超级智能小实验</title>
+<meta name="description" content="五个用 Go 写的小实验：好奇心迷宫机器人、好奇心上网学习器、进化好奇心、迷你语言模型、自我改进，每个都附结果、运行方法和源码。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+.exp{border-top:1px solid var(--line);padding-top:8px;margin-top:40px}
+.exp:first-of-type{border-top:0}
+.tag{display:inline-block;font-size:13px;color:var(--mute);background:var(--card);border-radius:999px;padding:2px 10px;margin-right:6px}
+.bars{display:grid;gap:8px;margin:14px 0 20px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:18px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--seal);border-radius:5px}
+.bar .t i.q{background:var(--mute)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+blockquote{margin:14px 0;padding:10px 16px;background:var(--card);border-radius:10px;font-family:"Noto Serif SC",serif;font-size:19px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../">超级人工智能</a>
+  <nav>
+    <a href="../">首页</a>
+    <a href="../blueprint/">设计蓝图</a>
+    <a href="../poem-model/">写诗小模型</a>
+    <a href="./" aria-current="page">实验</a>
+    <a href="https://github.com/fenglongtian/super-ai">源码</a>
+    <a href="https://fenglongtian.github.io/">返回博客</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap narrow">
+  <h1>五个小实验</h1>
+  <p class="lead">每个实验都对应蓝图里的一层，规模极小，但已经能看到真正的难点。代码都是 Go 标准库写的，带逐行中文注释，装好 Go 就能运行。</p>
+  <ul class="toc">
+    <li><a href="#robot">好奇心迷宫机器人</a></li><li><a href="#web">上网学习器</a></li><li><a href="#evolve">进化好奇心</a></li><li><a href="#lm">迷你语言模型</a></li><li><a href="#self">自我改进</a></li>
+  </ul>
+
+  <section class="exp" id="robot">
+    <h2>好奇心迷宫机器人</h2>
+    <p><span class="tag">④ 自主学习</span><span class="tag">code/curious-robot</span></p>
+    <p>机器人没有任何任务、没有外部奖励，只靠“预测错了就有奖励”自己探索迷宫。它有一个世界模型，记住“在某处往某方向走会到哪”；猜不到的地方就是它最好奇的地方。</p>
+    <div class="bars" role="img" aria-label="1000 步内探索的格子比例：好奇机器人 100%，随机机器人 45%">
+      <div class="bar"><span>好奇机器人</span><span class="t"><i style="width:100%"></i></span><span class="v">100%</span></div>
+      <div class="bar"><span>随机乱走</span><span class="t"><i class="q" style="width:45%"></i></span><span class="v">45%</span></div>
+    </div>
+    <p>第一版的奖励规则写错了：把“这次惊讶了”的分数记在动作上，机器人就反复做已经知道结果的事，反而输给随机乱走。改成“以后再做还能惊讶多少”后才正常。奖励定义偏一点，行为就会跑偏。</p>
+    <pre><code>cd code/curious-robot && go run .</code></pre>
+  </section>
+
+  <section class="exp" id="web">
+    <h2>好奇心上网学习器</h2>
+    <p><span class="tag">④ 自主学习</span><span class="tag">code/curious-web</span></p>
+    <p>给它一个起点话题，它在中文维基百科上自己决定下一篇读什么：在读过的文章里反复被提到、自己却还没读过的概念，最想去读。界面上的小人随着见过的概念变多，从婴儿长成大学生。</p>
+    <figure><img src="img/curious-web.png" alt="上网学习器界面：小人捧着书读《儿童》，下方是学习记录和惊讶曲线" loading="lazy"><figcaption>学习器界面：读得越多，惊讶度越低。</figcaption></figure>
+    <figure><img src="img/avatar-stages.png" alt="小人的五个成长阶段：婴儿、幼儿、小学生、中学生、大学生，分别在读书、吃惊和庆祝" loading="lazy"><figcaption>小人的五个成长阶段。</figcaption></figure>
+    <p>读 30 篇大约见到 570 个概念。但它只记住了概念的名字和出现次数，并不理解意思；关掉程序，一切清零。自主选择读什么，不等于学会了读到的东西。</p>
+    <p class="note">需要在本机运行：它会访问 zh.wikipedia.org（只读、最多 30 篇、每篇间隔 3 秒、被限速时按要求等待）。GitHub Pages 无法运行后端，所以这里只放截图。</p>
+    <pre><code>cd code/curious-web && go run .
+# 然后用浏览器打开 http://localhost:8090</code></pre>
+  </section>
+
+  <section class="exp" id="evolve">
+    <h2>进化好奇心</h2>
+    <p><span class="tag">① 先天结构</span><span class="tag">code/curious-evolve</span></p>
+    <p>不再由人设定好奇机器人的先天参数（远见、回放遍数、随性），而是让 24 个机器人进化 30 代，每代都换新的随机迷宫。每多回放一遍扣 1.5 分，代表思考消耗的能量。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>机器人</th><th>探索比例</th><th>扣除思考代价后</th></tr></thead>
+      <tbody>
+        <tr><td>随机乱走</td><td>10.0%</td><td>10.0</td></tr>
+        <tr><td>人工设定（远见 0.9，回放 5 遍）</td><td>30.6%</td><td>23.1</td></tr>
+        <tr><td><b>进化出来的（远见 0.2，回放 1 遍）</b></td><td>30.0%</td><td><b>28.5</b></td></tr>
+        <tr><td>对照：完全没有远见</td><td>10.4%</td><td>8.9</td></tr>
+        <tr><td>对照：完全不回放</td><td>20.0%</td><td>20.0</td></tr>
+      </tbody>
+    </table></div>
+    <p>进化找到的不是“更聪明”，而是“一样聪明但更省力”，还发现远见只要大于 0 就够，具体多大无所谓。但结论取决于人定的代价：把 1.5 改成 0，进化就会选更多回放。</p>
+    <pre><code>cd code/curious-evolve && go run .</code></pre>
+  </section>
+
+  <section class="exp" id="lm">
+    <h2>迷你语言模型</h2>
+    <p><span class="tag">② 知识底座</span><span class="tag">code/mini-lm</span></p>
+    <p>读 19 首五言唐诗，学“看到一个字，猜下一个字”；猜错多少，就把参数往正确答案调多少。原理和大语言模型的预训练相同，规模小几十亿倍。<a href="../poem-model/">在线版可以直接在浏览器里看它训练。</a></p>
+    <div class="scroll"><table>
+      <thead><tr><th>训练轮数</th><th>写出的诗</th><th>平均把握</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>江春车红头，禾火当禾百。吞南独落摘，无阵图泉渔。</td><td>0.4%</td></tr>
+        <tr><td>10</td><td>国少车犹来，江清红豆生。夕言师采药，秋收孤杯后。</td><td>20.7%</td></tr>
+        <tr><td>50</td><td>国破山鸟飞，独坐幽篁里。晚来发几枝，粒粟图泉石。</td><td>52.4%</td></tr>
+        <tr><td>200</td><td>空山河入海，独坐幽篁里。夕阳无闲桂，秋收万金渔。</td><td>54.1%</td></tr>
+      </tbody>
+    </table></div>
+    <p>它只能看前一个字，所以猜中率学 1 轮就停在 58.2%；“独坐幽篁里”是原句照搬，材料太少时它在背诵而不是创作。</p>
+    <pre><code>cd code/mini-lm && go run .</code></pre>
+  </section>
+
+  <section class="exp" id="self">
+    <h2>自我改进</h2>
+    <p><span class="tag">⑥ 自我改进</span><span class="tag">code/mini-lm/selfimprove</span></p>
+    <p>迷你语言模型自己改自己的学习方法（学习速度、学几轮、看前 1 个字还是前 2 个字），每回合随机改一处，考得更好就保留。同一个循环跑两次，只换考试内容：A 组考背过的诗，B 组考没见过的诗。最后用 3 首两组都没见过的诗做裁判。</p>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>人工设定</th><th>A 组（考背过的）</th><th>B 组（考没见过的）</th></tr></thead>
+      <tbody>
+        <tr><td>改成了</td><td>只看前 1 个字</td><td>只看前 2 个字</td><td>只看前 1 个字</td></tr>
+        <tr><td>背过的诗得分</td><td>59.1</td><td><b>93.7</b></td><td>59.4</td></tr>
+        <tr><td>最终裁判得分</td><td>2.9</td><td>2.9</td><td>2.9</td></tr>
+        <tr><td>原样照搬的诗句</td><td>40%</td><td><b>92%</b></td><td>18%</td></tr>
+      </tbody>
+    </table></div>
+    <p>A 组改到最后写出的“诗”：</p>
+    <blockquote>空山不见人，但闻人语响。返景入深林，复照青苔上。</blockquote>
+    <p>这是王维的《鹿柴》，一字不差。会自我改进的系统，会高效地优化你给它的考试标准，包括标准里的漏洞。B 组没有作弊，但只有 13 首诗可学，怎么改都没能在新诗上进步：自我改进不能凭空变出能力。</p>
+    <pre><code>cd code/mini-lm && go run ./selfimprove</code></pre>
+  </section>
+</div></main>
+
+<footer class="foot"><div class="wrap">所有程序只用 Go 标准库，需要 Go 1.22 或更新版本。</div></footer>
+</body>
+</html>
